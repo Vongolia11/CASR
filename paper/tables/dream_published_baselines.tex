@@ -1,0 +1,13 @@
+\begin{table*}[t]\centering\small
+\caption{Dream-7B-Instruct published benchmark reference (AUROC \%). Scores are transcribed from the TRE comparison with TraceDet and are not rerun on our cached Dream responses. Our Dream signal is single-feature late entropy, not trained CASR.}
+\label{tab:dream-reference}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrrr}\toprule
+Method & TQA 64 & TQA 128 & Hotpot 64 & Hotpot 128 & CSQA 64 & CSQA 128\\\midrule
+CCS & 50.3 & 56.9 & 58.2 & 51.7 & 53.2 & 54.2\\
+TSV & 74.7 & 75.6 & 63.0 & 58.7 & 56.8 & 62.3\\
+TraceDet & 86.7 & 78.1 & 76.0 & 75.1 & 84.1 & 84.7\\
+Semantic Entropy & 72.5 & 73.7 & 67.7 & 62.7 & 48.6 & 51.4\\
+Lexical Similarity & 64.0 & 58.3 & 62.7 & 59.7 & 76.9 & 77.3\\
+EigenScore & 69.1 & 66.0 & 67.0 & 62.5 & 77.5 & 76.9\\
+TRE & 84.8 & 83.9 & 81.0 & 80.6 & 78.4 & 77.7\\
+\bottomrule\end{tabular}\end{table*}

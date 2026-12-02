@@ -1,0 +1,32 @@
+{
+  "triviaqa": {
+    "dataset": "triviaqa",
+    "n": 400,
+    "label_semantics": "original hallucination labels in exp2 manifest.jsonl",
+    "rescue_all": 28,
+    "harm_all": 13,
+    "stable_correct": 117,
+    "stable_error": 242,
+    "oracle_candidate_gain_pp": 7.0,
+    "late_entropy_detect_auc64": 0.8621937321937323,
+    "casr_risk_detector_oof_auc64": 0.8654415954415954,
+    "utility_rescue_auc_among_initial_errors": 0.5298110979929161,
+    "source": "user_supplied_historical_exp2",
+    "paired_reference_labeled_as_hallucination_or_accuracy": "original hallucination labels in exp2 manifest.jsonl"
+  },
+  "hotpotqa": {
+    "dataset": "hotpotqa",
+    "n": 400,
+    "label_semantics": "original hallucination labels in exp2 manifest.jsonl",
+    "rescue_all": 12,
+    "harm_all": 10,
+    "stable_correct": 91,
+    "stable_error": 287,
+    "oracle_candidate_gain_pp": 3.0,
+    "late_entropy_detect_auc64": 0.8625120037087322,
+    "casr_risk_detector_oof_auc64": 0.8803933905096195,
+    "utility_rescue_auc_among_initial_errors": 0.6463414634146342,
+    "source": "user_supplied_historical_exp2",
+    "paired_reference_labeled_as_hallucination_or_accuracy": "original hallucination labels in exp2 manifest.jsonl"
+  }
+}

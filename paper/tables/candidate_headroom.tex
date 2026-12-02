@@ -1,0 +1,10 @@
+\begin{table}[t]\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Observed 64/128 candidate-pair transitions. SC/SH denote stable correct/stable hallucination or task error. The oracle column assumes knowledge of which two recorded candidates is correct and ignores a budget limit.}
+\label{tab:headroom}\resizebox{\columnwidth}{!}{\begin{tabular}{lrrrrr}\toprule
+Dataset & SC & Rescue & Harm & SH & Oracle gain (pp)\\\midrule
+TriviaQA & 117 & 28 & 13 & 242 & +7.00 \\
+HotpotQA & 91 & 12 & 10 & 287 & +3.00 \\
+CSQA & 322 & 2 & 4 & 72 & +0.50 \\
+ARC-Easy & 186 & 0 & 1 & 13 & +0.00 \\
+SciQ & 185 & 1 & 1 & 13 & +0.50 \\
+\bottomrule\end{tabular}}\end{table}

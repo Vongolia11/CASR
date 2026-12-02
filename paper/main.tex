@@ -1,0 +1,316 @@
+% CASR final course-project manuscript: ICML-inspired standalone LaTeX.
+% Keep this source self-contained. To use the official ICML2025 template,
+% move the main document body and input tables/figures into its example_paper.tex.
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[letterpaper,textwidth=6.75in,textheight=9in,top=1in,centering]{geometry}
+\usepackage{times,amsmath,amssymb,amsfonts,mathtools,booktabs,graphicx,xcolor,hyperref,microtype,array,multirow,enumitem}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{fancyhdr}
+\setlength{\columnsep}{0.25in}
+\setlength{\parskip}{0pt}
+\setlength{\parindent}{1em}
+\setlist{leftmargin=1.2em,topsep=3pt,itemsep=1pt}
+\hypersetup{colorlinks=true,urlcolor=blue!65!black,citecolor=blue!65!black,linkcolor=blue!65!black}
+\pagestyle{fancy}\fancyhf{}\fancyhead[C]{\small\bfseries CASR: Late-Weighted Commitment Memory}\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}\setlength{\headheight}{14pt}
+\newcommand{\casr}{\textsc{CASR}}
+\newcommand{\nfe}{\mathrm{NFE}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prb}{\mathbb{P}}
+\newcommand{\sigm}{\sigma}
+\newcommand{\ind}{\mathbb{I}}
+\newcommand{\BCE}{\mathrm{BCE}}
+\newcommand{\fig}[1]{\includegraphics[width=\columnwidth]{figures/#1.pdf}}
+\newcommand{\pp}{\,\mathrm{pp}}
+\title{\vspace{-0.5em}\rule{\textwidth}{0.8pt}\\[5pt]\bfseries CASR: Late-Weighted Commitment Memory for Hallucination Detection and Selective Regeneration in Diffusion Language Models\\[-2pt]\rule{\textwidth}{0.8pt}}
+\author{Group 5 \\[2pt]\small Modeling and Scaling Generative AI Systems\\[-2pt]\small Final Course Report Draft, November 2026}
+\date{}
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\begin{abstract}
+Diffusion language models expose a denoising-time uncertainty trajectory in addition to the final generated answer. We propose \casr{}, a compact framework that uses this signal for both hallucination detection and compute-aware answer regeneration. A normalized late-stage weighting emphasizes residual uncertainty and reveal events, while an exponential second-moment accumulator retains historical entropy fluctuations. Four interpretable scalar features feed a lightweight error detector and a risk-difference controller that selects an independent, higher-budget generation only when training-fold validation supports intervention. On LLaDA-8B-Instruct, the final detector is evaluated at 64 and 128 steps on five QA datasets; retrospective selective regeneration improves TriviaQA by $+2.75$ percentage points and HotpotQA by $+1.75$ points at a maximum 25\% intervention rate. Under the corresponding conditional-policy accounting, both gains require 96 model evaluations per question on average, compared with 128 for unconditional high-budget generation. No improvement is observed on CommonsenseQA, ARC-Easy or SciQ, and candidate-transition analysis explains their limited repair headroom. A separate Dream-7B experiment confirms that a simple late-entropy score remains informative across model backbones. Our conclusions explicitly distinguish cached paired-candidate evaluation from measured online-serving benefits.
+\end{abstract}
+
+\section{Introduction}
+Large language models can generate fluent but unreliable answers. In a diffusion language model (DLM), however, the response is not produced by a single left-to-right commitment: masked positions are progressively resolved over multiple denoising evaluations~\cite{llada,dream}. The intermediate states expose a time-indexed series of predictive distributions. A natural question is whether that history can tell us both \emph{when the current answer is unreliable} and \emph{when more generation computation is worth paying for}.
+
+The distinction is consequential. A high hallucination score can identify an unreliable answer, but it does not guarantee that an independently generated alternative will be better. Conversely, a response with modest risk may still admit a useful correction. Existing DLM hallucination detectors such as TraceDet and TRE motivate attention to decoding trajectories~\cite{tracedet,tre}; our application additionally asks which computations should be performed \emph{after} an initial 64-step answer has been obtained.
+
+\paragraph{Two empirical observations.} First, the user-provided LLaDA and Dream trace visualizations show stronger divergence between hallucinated and non-hallucinated responses near the end of token revealing (Figure~\ref{fig:phenom}). Second, replacing a 64-step answer with an independently sampled 128-step answer has non-monotonic outcomes: some incorrect answers are repaired, while some correct answers are damaged (Figure~\ref{fig:headroom}). Taken together, these observations suggest a system that summarizes \emph{late uncertainty and its temporal history} and uses that state to estimate an \emph{intervention's expected benefit}, rather than treating error risk as synonymous with repairability.
+
+We present \casr{} (\emph{Commitment-Aware Selective Regeneration}). Its representation has exactly four coordinates: late residual entropy, reveal uncertainty, an entropy-drop proxy and a historical second moment of entropy changes. The resulting detector is inexpensive, interpretable and independent of fine-tuning the underlying 8B DLM. A separate risk-difference model ranks questions for optional independent regeneration. An inner-validation safety gate may spend no additional budget if the intervention is not predicted to help.
+
+\paragraph{Why DLMs, not autoregressive LLMs?} Our hypothesis is about \emph{late denoising steps}, not late output positions. Autoregressive models expose next-token entropy along a growing prefix; they do not natively expose the same remaining-mask, reveal-event and iterative commitment signals. The general ideas of historical uncertainty and benefit-based compute allocation might transfer, but the four feature definitions would need adaptation. We therefore choose DLMs because their mechanism makes the research question well posed, not because autoregressive models cannot hallucinate.
+
+\paragraph{Contributions.} (i) We introduce a compact late-weighted, second-moment commitment representation; (ii) we define a budgeted regeneration controller using the expected error-risk difference between two generation policies; (iii) we evaluate detection at both 64 and 128 steps across five LLaDA cohorts and mitigation under several budgets; (iv) we analyze component ablations, correction headroom, compute accounting and transfer of the uncertainty phenomenon to Dream. We explicitly characterize the retrospective nature of the main paired-cache results.
+
+\section{Related Work}
+\paragraph{DLM generation and trace observability.} Masked diffusion language models expose repeated conditional predictions over partially generated text~\cite{llada,dream}. TraceDet extracts signals from the decoding trace to detect hallucinations, whereas TRE uses revealing-token entropy in a training-free formulation~\cite{tracedet,tre}. Their published results provide reference points for our detector, but published benchmark values are not substituted for a same-sample reproduction.
+
+\paragraph{Uncertainty and test-time computation.} Entropy-based and representation-based uncertainty estimators summarize disagreement or uncertainty in a generated answer. Such scores measure reliability rather than the availability of a useful alternative answer. Our specific objective is to estimate the marginal quality change caused by an additional generation policy. The second-moment memory in \casr{} resembles an exponential statistic used in adaptive optimization~\cite{adam,adamw}; the analogy concerns the \emph{temporal aggregation of squared changes}, not optimization of neural weights.
+
+\section{Background and Empirical Motivation}
+\subsection{Uncertainty is observable during denoising}
+Given question $q$, let $x_t$ be the partially revealed response state at denoising step $t\in\{1,\ldots,T\}$. The DLM predicts token distributions $p_\theta(\cdot\mid q,x_t)$. The per-position Shannon entropy is
+\begin{equation}
+ e_{t,i}=-\sum_{v\in\mathcal V}p_\theta(v\mid q,x_t)\log p_\theta(v\mid q,x_t).
+ \label{eq:tokenentropy}
+\end{equation}
+The cached trace recorder supplies three step-level observables: $h_t$ is the logged mean \emph{remaining-mask entropy after reveal}; $r_t$ is the logged mean entropy of \emph{newly revealed tokens}; and $d_t$ is a logged \emph{entropy-drop proxy}. These are computed from predictive distributions but are not calibrated probabilities of factual correctness. In particular, $d_t$ is a collector-specific proxy and need not equal a strict decrease of the global entropy of the response.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=.99\textwidth]{figures/late_entropy_phenomenon.png}
+\caption{\textbf{Late-reveal uncertainty observation.} Original cached revealing-token entropy plots for LLaDA-8B and Dream-7B on TriviaQA and HotpotQA, separating non-hallucinated and hallucinated responses. The plotted revealed-token signal is distinct from the remaining-mask entropy used in the scalar $L$ below. The panels motivate a focus on late denoising; they are descriptive, not a causal validation of hallucinations.}
+\label{fig:phenom}
+\end{figure*}
+
+\subsection{More denoising compute is not always better}
+For a question $q_i$, denote the independent answers from $s\in\{64,128\}$ denoising evaluations by $a_{i,s}$, and let $y_{i,s}\in\{0,1\}$ indicate hallucination or task error. Define
+\begin{equation}
+ g_i=y_{i,64}-y_{i,128}\in\{-1,0,+1\}.
+ \label{eq:gain}
+\end{equation}
+A value $+1$ is a \emph{rescue} (the 128-step answer is correct where the 64-step answer is not), while $-1$ is a \emph{harm}; zero is a correctness-preserving transition. These outcomes concern \emph{separately generated candidates}. They do not track a 64-step trajectory extended to 128 steps. Our core task is to find candidates with positive expected $g_i$ \emph{before} seeing the 128-step generation.
+
+\section{Method: Late-Weighted Commitment Memory}
+\subsection{A normalized late-stage time kernel}
+For $T$ recorded denoising steps, we normalize progress as $\tau_t=t/T$. We assign greater importance to late decisions with the nonnegative, normalized polynomial kernel
+\begin{equation}
+ w_t^{(\gamma)}=\frac{\tau_t^{\gamma}}{\sum_{j=1}^{T}\tau_j^{\gamma}},
+ \quad\sum_{t=1}^{T}w_t^{(\gamma)}=1,\quad\gamma=2.
+ \label{eq:weight}
+\end{equation}
+The exponent is fixed rather than learned from test labels; $\gamma=0$ recovers uniform weighting. This kernel addresses the specific hypothesis suggested by Figure~\ref{fig:phenom}: information near the end of the denoising process can be more discriminative than early uncertainty. Unlike a learned attention network, it adds no trace-level trainable parameters.
+
+\subsection{Four interpretable summaries}
+Three descriptors are weighted averages of the recorded signals,
+\begin{align}
+ L_T&=\sum_{t=1}^{T}w_t^{(\gamma)}h_t,\label{eq:L}\\
+ R_T&=\sum_{t=1}^{T}w_t^{(\gamma)}r_t,\label{eq:R}\\
+ C_T&=\sum_{t=1}^{T}w_t^{(\gamma)}d_t.\label{eq:C}
+\end{align}
+Here $L_T$ measures residual predictive ambiguity, $R_T$ measures uncertainty at the moment of token revelation, and $C_T$ summarizes the recorder's local commitment-change proxy. The first is deliberately different from the simple unweighted mean of the last two entropy windows used as our single-feature baseline.
+
+\subsection{Second-moment commitment memory}
+A low residual entropy at the last step can follow either a smooth trajectory or a path with large uncertainty changes. To distinguish these histories, define $\Delta h_t=h_t-h_{t-1}$ with $\Delta h_1=0$, and initialize $v_0=0$. We update
+\begin{equation}
+ v_t=\beta v_{t-1}+(1-\beta)(\Delta h_t)^2,
+ \qquad\beta=0.9.
+ \label{eq:moment}
+\end{equation}
+Unrolling the recurrence gives the exact finite-memory expansion
+\begin{equation}
+ v_t=(1-\beta)\sum_{j=2}^{t}\beta^{t-j}(\Delta h_j)^2.
+ \label{eq:moment_expand}
+\end{equation}
+We then aggregate the history using the same late-stage kernel,
+\begin{equation}
+ V_T=\left(\sum_{t=1}^{T}w_t^{(\gamma)}v_t\right)^{1/2}.
+ \label{eq:V}
+\end{equation}
+Exchanging finite summations yields an alternative interpretation:
+\begin{align}
+ V_T^2&=\sum_{j=2}^{T}\kappa_j(\gamma,\beta)(\Delta h_j)^2,\label{eq:kernel}\\
+ \kappa_j(\gamma,\beta)&=(1-\beta)\sum_{t=j}^{T}w_t^{(\gamma)}\beta^{t-j}.
+ \label{eq:kappa}
+\end{align}
+Thus $V_T$ is a \emph{dual-kernel statistic}: recent denoising steps receive greater attention through $w_t$, but earlier entropy changes persist through the exponentially decaying memory $\beta^{t-j}$. The formula is an algebraic identity from Eq.~\eqref{eq:moment}, not a claim of a new convergence theorem. It is inspired by the second-moment mechanism of adaptive optimizers~\cite{adam,adamw}, but \casr{} performs no gradient updates or weight decay on the base model.
+
+The complete representation is
+\begin{equation}
+ \mathbf z_T=\big[L_T,R_T,C_T,V_T\big]^\top\in\mathbb R^4.
+ \label{eq:z}
+\end{equation}
+Each descriptor is computed in $O(T)$ time from existing trace statistics. No classifier observes a gold label or a different-budget candidate at test-time feature extraction.
+
+\begin{figure}[t]
+\centering\fig{late_weights}
+\caption{Normalized analytical time weights with $\gamma=2$ for a 64-step trajectory. This figure depicts the fixed kernel, not an estimated empirical effect.}
+\label{fig:weights}
+\end{figure}
+
+\subsection{Risk estimation at a given denoising budget}
+To detect incorrect responses, we fit a regularized logistic head separately for each denoising budget $s$. Let $\widetilde{\mathbf z}_{i,s}$ denote the four features standardized using \emph{training-fold} means and variances. The score is
+\begin{equation}
+ d_{\phi_s}(\mathbf z)=\sigm\!\left(b_s+\boldsymbol\phi_s^\top\widetilde{\mathbf z}\right),
+ \quad\sigm(u)=(1+e^{-u})^{-1}.
+ \label{eq:detector}
+\end{equation}
+For training indices $\mathcal I_{\rm tr}$, coefficients minimize
+\begin{align}
+ \widehat\phi_s=\arg\min_{\phi_s,b_s}\;&\sum_{i\in\mathcal I_{\rm tr}}\BCE\!\left(y_{i,s},d_{\phi_s}(\mathbf z_{i,s})\right)\nonumber\\
+ &+\lambda\|\phi_s\|_2^2,\label{eq:logistic}
+\end{align}
+where $\BCE(y,p)=-y\log p-(1-y)\log(1-p)$. The base DLM remains frozen; only the small decision heads are fitted.
+
+\subsection{Expected correction benefit}
+A high initial error probability $\Prb(y_{64}=1\mid\mathbf z_{64})$ does not imply that a fresh 128-step answer will correct it. To estimate the counterfactual quality change, we fit \emph{two} regularized logistic heads using the \emph{same initial} feature vector $\mathbf z_{64}$ but different training labels:
+\begin{equation}
+ \widehat p_s(\mathbf z_{64})\approx\Prb(y_s=1\mid\mathbf z_{64}),\quad s\in\{64,128\}.
+ \label{eq:tworisk}
+\end{equation}
+The expected signed correction is
+\begin{align}
+ U(\mathbf z_{64})&=\E[g\mid\mathbf z_{64}]\nonumber\\
+ &=\Prb(y_{64}=1\mid\mathbf z_{64})
+  -\Prb(y_{128}=1\mid\mathbf z_{64})\nonumber\\
+ &\approx\widehat p_{64}(\mathbf z_{64})-\widehat p_{128}(\mathbf z_{64}).
+ \label{eq:utility}
+\end{align}
+Linearity of conditional expectation justifies the identity regardless of statistical dependence between the two candidate outcomes. The probability models approximate the conditional terms and may be miscalibrated; the evaluation below measures their usefulness rather than assuming perfect prediction.
+
+\subsection{Budgeted choice with a training-only safety gate}
+For an outer evaluation fold $\mathcal I_f$ and a maximum regeneration fraction $b$, let $k_f=\operatorname{round}(b|\mathcal I_f|)$. If an intervention is enabled, the controller chooses the top-$k_f$ estimated benefits:
+\begin{equation}
+ A_f^*=\arg\max_{A\subseteq\mathcal I_f,\ |A|=k_f}
+ \sum_{i\in A}\widehat U(\mathbf z_{i,64}).
+ \label{eq:select}
+\end{equation}
+The outer training portion is partitioned into three inner validation folds. The training-only safety gate $G_f\in\{0,1\}$ enables Eq.~\eqref{eq:select} only if the mean inner net gain is positive, at least two inner gains are nonnegative, and at least one is positive. The resulting response is
+\begin{equation}
+ \delta_i=G_f\ind\{i\in A_f^*\},\quad
+ \widehat a_i=\begin{cases}a_{i,128},&\delta_i=1,\\a_{i,64},&\delta_i=0.\end{cases}
+ \label{eq:policy}
+\end{equation}
+When $G_f=0$, the policy returns the original answer for the fold and spends no extra compute. Thus the budget is a \emph{maximum}; enabling the gate selects exactly the allowed top-$k_f$ within that fold. At inference, this controller uses the 64-step trajectory but does not inspect the 128-step output or correctness label before triggering the 128-step branch.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=.93\textwidth]{figures/method.pdf}
+\caption{\textbf{CASR pipeline.} A single 64-step DLM trajectory yields late-weighted uncertainty and historical memory. A risk head estimates current error, while the benefit estimator predicts the expected quality difference of an independent 128-step candidate. An inner-validation safety gate and a maximum budget determine whether to request a new answer.}
+\label{fig:method}
+\end{figure*}
+
+\subsection{Compute and attainable correction limits}
+Let $\rho=N^{-1}\sum_i \delta_i$ be the realized intervention fraction. A conditional deployment that executes the 128-step branch \emph{only for selected questions} would consume
+\begin{equation}
+ \nfe_{\rm conditional}=64+128\rho.
+ \label{eq:nfe}
+\end{equation}
+At $\rho=0.25$, the expected 96 network evaluations compare with 128 for a one-shot high-budget generation, a 25\% reduction. Conversely, the actual \emph{paired-cache collection} used to evaluate all candidate outcomes executes both generations and costs 192 network evaluations per question. The formula is a model-forward count, not a measured latency speedup.
+
+For any fixed set of paired alternatives and selection mask $\boldsymbol\delta$, the quality change is exactly
+\begin{equation}
+ \Delta Q(\boldsymbol\delta)=\frac{1}{N}\sum_{i=1}^{N}\delta_ig_i
+ =\frac{N_{\rm rescue}(\boldsymbol\delta)-N_{\rm harm}(\boldsymbol\delta)}{N}.
+ \label{eq:gain_identity}
+\end{equation}
+Even a perfect oracle restricted to the two cached alternatives cannot improve the original correctness by more than
+\begin{equation}
+ \Delta Q_{\rm oracle}\leq\frac{N_{\rm rescue}(\text{all pairs})}{N}.
+ \label{eq:oracle}
+\end{equation}
+The quantity on the right is an \emph{achievable candidate-pair headroom bound} before any budget restriction, not a universal limit on other decoding or correction algorithms.
+
+\section{Experimental Protocol}
+\paragraph{Models and tasks.} We evaluate LLaDA-8B-Instruct on TriviaQA, HotpotQA and CommonsenseQA (CSQA), using 400 source-aligned questions each at 64 and 128 denoising steps, and evaluate independent 16- and 32-step quality settings. Existing Dream-7B traces enable a complementary check of whether the \emph{untrained entropy feature} remains informative on a second DLM. Two further 200-example official validation cohorts, ARC-Easy and SciQ, are now evaluated with the reference paired candidate generator at 64 and 128 steps. These two cohorts use option accuracy rather than the historical hallucination-judge labels. Their sampler is independently implemented; exact collection parity with the original three-dataset \texttt{exp2} cache is not established.
+
+\paragraph{Labels and alignment.} Historical LLaDA labels distinguish hallucinated from non-hallucinated responses. The original cached files are joined by sample index and source manifest; repeated question identities remain grouped during train/test partitioning. We never use an alternative generation with a different prompt or a Dream trace as a substitute for a required LLaDA pair. Dream experiments have their own labels and sample sizes. Accuracy on ARC-Easy/SciQ is based on choice-letter correctness, which is not identical to hallucination-judge scoring. Consequently, these metrics are kept in a separate table even if produced by the same control algorithm.
+
+\paragraph{Statistics and splits.} The compact detection scores and intervention decisions are estimated using five outer, question-group-aware splits; three inner splits are used for safety decisions. The published 64-step four-feature detector values are \emph{pooled out-of-fold AUROC} across our 400 source examples. For additional step settings, the repository recomputes AUROC, AUPRC and FPR95 with the appropriate source-locked features. We do not equate a pooled OOF AUROC with the mean of five per-fold AUROCs, and we avoid comparing these aggregations as if they were identical. The training cohorts were explored during development, so this is a retrospective model-development evaluation, not an untouched prospective benchmark.
+
+\paragraph{Baselines.} We distinguish (a) values transcribed from the TraceDet ICLR 2026 publication for its own data and label protocol, from (b) the TRE score recomputed on exactly our original 400-example cache, along with the untrained late entropy score. Only group (b) is a same-source numerical baseline in Table~\ref{tab:det}. Published rows demonstrate the relevant methodological landscape and are not evidence of a matched TraceDet reproduction. We do not select which competing published rows to show based on which ones are easy to beat: the entire corresponding TraceDet LLaDA Table~1 family appears in Table~\ref{tab:tracedet-full}.
+
+\section{Results}
+\subsection{Hallucination detection}
+\input{tables/detection.tex}
+Table~\ref{tab:det} gives our principal detector comparison. The four-feature \casr{} obtains 86.54\% AUROC on TriviaQA, 88.04\% on HotpotQA and 78.66\% on CSQA under the same original LLaDA 64-step cohorts. These results are above the published TraceDet table values, but those published numbers are unmatched references. Relative to the same-source, directly evaluated TRE score, the differences are smaller: +0.09, -0.07 and +3.64 AUROC points, respectively. We therefore do not claim to surpass TRE in every dataset or to establish formal SOTA over TraceDet. Our central empirical message is that a \emph{four-dimensional, interpretable} memory-based representation is a competitive detector without constructing a large learned subtrace extractor.
+
+\input{tables/tracedet_published.tex}
+\input{tables/final_llada_detection_64_128.tex}
+\begin{figure}[t]\centering\fig{final_detection_5datasets}
+\caption{Four-feature CASR detector across 64- and 128-step LLaDA generations. ARC-Easy/SciQ use option-error labels, unlike historical QA hallucination labels.}\label{fig:five-detect}\end{figure}
+
+\subsection{Selective regeneration improves two datasets}
+\input{tables/mitigation.tex}
+\begin{figure}[t]\centering\fig{final_mitigation_5datasets}
+\caption{Quality gains for the final four-feature CASR method with a 25\% maximum regeneration budget. A zero is an observed no-op or no net change, not missing data.}\label{fig:five-mit}\end{figure}
+\input{tables/final_compute_detail.tex}
+\begin{figure}[t]
+\centering\fig{mitigation_gain}
+\caption{Change in non-hallucination rate under four-feature \casr{} at a maximum 25\% regeneration budget. No sign is hidden: CommonsenseQA does not improve.}
+\label{fig:mitgain}
+\end{figure}
+In the retrospective paired-cache evaluation, \casr{} improves TriviaQA from 32.50\% to 35.25\% and HotpotQA from 25.25\% to 27.00\%. TriviaQA makes 12 rescue selections and 1 harmful selection (net +11 of 400); HotpotQA selects 7 rescues and 0 harms (net +7). At the maximum 25\% budget, each has 100 triggered higher-budget candidates and a policy-equivalent average of 96 evaluations. This is 25\% fewer network evaluations than unconditional independent 128-step generation, under the counterfactual conditional policy in Eq.~\eqref{eq:nfe}.
+
+\begin{figure}[t]
+\centering\fig{quality_compute}
+\caption{Quality--compute points for Base64, \casr{}@25\%, and unconditional Full128. Lines connect three \emph{alternative policies}, not successive positions on a single decoding trajectory.}
+\label{fig:compute}
+\end{figure}
+The distinction between quality and computation is important. A fixed 128-step policy reaches 36.25\% non-hallucination rate on TriviaQA, slightly higher than our budget-limited approach, while \casr{} on HotpotQA reaches 27.00\%, above unconditional Full128 (25.75\%) by avoiding harmful replacements. The same extra inference budget can have substantially different outcomes depending on the dataset and alternative candidate distribution. The physical paired data acquisition was more costly than the simulated policy; a future conditional implementation is needed to validate wall-clock serving gains.
+
+\subsection{Sensitivity to the regeneration budget}
+\input{tables/budget_sensitivity.tex}
+The 10\%, 25\% and 50\% experiments use the same four features, folds and pretrained DLM parameters. Larger maximum budgets do not force a no-op fold to perform more generation. For TriviaQA, moving from 25\% to 50\% increases retrospective gain from +2.75 to +3.50 points but increases the policy-equivalent NFE from 96 to 128. On HotpotQA, the corresponding change is +1.75 to +2.00 points. These diminishing returns motivate treating computation as an explicit budget rather than automatically choosing more denoising evaluations.
+
+\subsection{Is late weighting useful?}
+\input{tables/ablation.tex}
+A fixed uniform-weight ablation tests the importance of emphasizing later diffusion steps while retaining the same four variables and the same estimator family. Late weighting improves the TriviaQA gain from +2.00 to +2.75 points, while HotpotQA changes from +2.00 to +1.75 points and CSQA stays at zero. This is evidence for task-dependent value of late weighting, \emph{not} a universal monotonic benefit. Removing the historical moment reduces the TriviaQA gain from +2.75 to +2.25 points and HotpotQA from +1.75 to +0.50 points. Replacing the exponential memory by instantaneous squared changes ($\beta=0$) gives +2.50 and +1.75 points, respectively. These actual runs distinguish the contribution of retaining the signal from simply measuring its instantaneous squared variation. Detection is not uniformly improved by retaining $V$, emphasizing that the component is principally justified as a useful, interpretable part of the \emph{benefit controller} rather than an independent detection breakthrough.
+
+\subsection{Cross-model validation of the entropy phenomenon}
+\input{tables/dream.tex}
+\input{tables/final_dream_64_128.tex}
+\input{tables/dream_published_baselines.tex}
+\begin{figure}[t]
+\centering\fig{cross_model_entropy}
+\caption{Independent Dream/LLaDA checks of the same type of late residual uncertainty signal. Raw feature AUROC; not full \casr{} detection on Dream.}
+\label{fig:dream}
+\end{figure}
+The original revealing-token entropy traces in Figure~\ref{fig:phenom} motivate the method visually. A second, quantitative analysis uses a single \emph{late residual} entropy statistic and real hallucination labels on existing Dream and LLaDA caches. At 64 steps, the statistic obtains Dream AUROC values of 82.99\% (TriviaQA), 81.10\% (HotpotQA) and 73.22\% (CSQA). This shows that the relation between uncertainty and unreliable responses is not confined to the LLaDA backbone. It does \emph{not} mean that the entire trained four-feature detector has been evaluated on Dream, nor do different model samples and labels form a controlled head-to-head contest.
+
+\subsection{Step-budget analysis and why CSQA does not improve}
+\begin{figure}[t]
+\centering\fig{step_budget_quality}
+\caption{Non-hallucination rate across four \emph{independent} generation budgets; $N=400$ for each LLaDA dataset/step setting.}
+\label{fig:steps}
+\end{figure}
+LLaDA's CSQA non-hallucination rate stays near 81\% from 16 through 128 steps (81.75, 81.00, 81.50 and 81.00\%). In contrast, TriviaQA rises from 22.00\% at 16 steps to 36.25\% at 128 steps, and HotpotQA rises from 20.75\% to 25.75\%. Importantly, these experiments comprise independent generation runs at different step budgets: the curve is a \emph{budget sensitivity plot}, not the accuracy trajectory of a single sample as denoising progresses.
+
+\begin{figure}[t]
+\centering\fig{rescue_harm}
+\caption{Available corrections and harmful replacements when choosing between the original 64-step and independent 128-step outputs. The counts are properties of these candidate pairs, not of a particular controller.}
+\label{fig:headroom}
+\end{figure}
+\input{tables/candidate_headroom.tex}
+Among the 400 paired CSQA examples, 322 are correct under both generations, 72 are wrong under both, only 2 are rescued, and 4 change from correct to incorrect. Its 64-step baseline is already correct on 326/400 questions (81.50\%). An \emph{oracle selector restricted to those two observed cached answers} can improve performance by at most 2/400 = 0.50 percentage points. Under four-feature \casr{}, 20 candidates are selected, producing zero rescues and zero harms, so the final non-hallucination rate remains 81.50\%. The lack of improvement is therefore better explained by the \emph{scarcity of useful alternative candidates and limited total compute sensitivity} than by a blanket claim that late entropy is uninformative on CSQA.
+
+The task-specific distinction is also visible on the other datasets. TriviaQA contains 28 possible rescues and 13 potential harms; HotpotQA contains 12 possible rescues and 10 potential harms. \casr{} captures some of those rescues while limiting harmful selections. This illustrates the fundamental separation between hallucination \emph{detection} and selecting an effective \emph{intervention}. An answer with high uncertainty can still have no useful candidate among the outputs generated by the chosen regeneration procedure.
+
+\section{Completed ARC-Easy and SciQ Evaluation}
+\input{tables/extra.tex}
+We generated 200 answer pairs per new task with LLaDA-8B-Instruct and recorded actual generation times in Table~\ref{tab:extra}. ARC-Easy obtains 93.50\% option accuracy at 64 steps and 93.00\% at 128 steps, with zero rescue and one harm across the candidate pairs. SciQ attains 93.00\% under both budgets, with one rescue and one harm. The training-fold safety gate triggers no extra computation on either dataset, so CASR retains the 64-step answer without accuracy change (0.00 percentage points). This is an appropriate no-op outcome under a max-budget policy, not evidence of improved accuracy. Previously explored targeted remasking interventions are excluded from the final CASR method comparison because they use a different intervention operator. The reference sampler reports measured single-generation runtimes and full paired-collection time; these measurements are not a benchmark of a conditional CASR serving system.
+
+\section{128-Step Starting Responses}
+\input{tables/mitigation_128_start.tex}
+We additionally treat the 128-step output as the initial response, comparing two distinct candidate operations: (i) selecting the independently cached 64-step response, and (ii) performing a new independent 128-step regeneration (available on ARC-Easy and SciQ). These experiments are separate from the headline 64-to-128 selection policy. As shown in Table~\ref{tab:mit128}, the only observed positive net change is +0.25 percentage points for a CSQA 128-to-64 fallback. The independent retry experiments on ARC-Easy and SciQ yield zero improvement; with deterministic temperature-zero decoding the second 128-step answers are identical to the first for all 200 examples in each dataset. Consequently, choosing a different nominal seed does not guarantee a distinct candidate or extra correction headroom. The fallback incurs additional forward passes if the candidate is generated after the base answer and should not be described as ``128 steps becoming cheaper'' without a reuse mechanism.
+
+\section{Limitations and Reproducibility}
+\paragraph{Retrospective evidence.} Our headline detector and selective regeneration results use original cached generations. Although outer test folds are group-disjoint and the safety gate uses inner training splits, the same 400-question cohorts have been examined during feature development. The outcome estimates are therefore exploratory, not proof of robust out-of-distribution gains. A separate pilot using a different online feature adapter and exact-match proxy labels did \emph{not} reproduce the historical mitigation improvements. Because its trace collection and label protocol were not established as identical, we do not merge the pilot numbers into the main tables or silently present the retrospective result as independently confirmed.
+
+\paragraph{Metric and collection parity.} TraceDet uses its own prompts, splits, judge and model configurations~\cite{tracedet}. Published baseline references are labeled accordingly; the local TRE scores are recomputed on our paired cohort. ARC-Easy and SciQ runs use a standalone reference LLaDA collector; their prompt, entropy definition and answer-label protocol must not be silently treated as strictly identical to the historical \texttt{exp2} collector. Also, the low-level proxy $D_t$ is not a guaranteed physical reduction in total predictive entropy, because the reference sampler can use the same forward pass to compute before/after transfer statistics.
+
+\paragraph{Transfer to autoregressive LLMs.} The conceptual ingredients of time weighting, a smoothed second moment of entropy changes, and a benefit-based compute budget can be adapted to autoregressive models. However, their inputs and intervention must change: an autoregressive counterpart could track next-token entropy across output positions and decide whether to request a fresh sample or a self-revision pass. Output position is not a denoising-time variable, and remaining-mask entropy, reveal uncertainty and commitment gain are not directly defined for standard autoregressive generation. Our present four-feature detector and 64-to-independent-128-step policy therefore cannot be claimed to transfer without redefinition, retraining and new experiments. No autoregressive baseline was evaluated in this work.
+
+\paragraph{Cost and decision horizon.} The formula $64+128\rho$ estimates forward evaluations of a truly conditional policy. To measure realized latency, batching effects, memory and throughput, the serving system should execute the 128-step branch only for selected samples. No such speedup claim follows automatically from the offline paired traces. Our intervention is a full independent regeneration, not model-internal correction, token-level editing or gradient-based fine-tuning.
+
+\paragraph{Software availability.} The accompanying GitHub-ready release provides the precise four-feature extractor, logistic classifiers and group-aware nested evaluation, model generation adapters, fixed-configuration ablations, scripts to regenerate plots and tables, and the original phenomenon images. The project needs no external API for its actual model scoring or control logic. Raw large LLaDA traces remain on the original compute server and are resolved by strict source paths; they are not invented or silently replaced by unrelated data.
+
+\section{Conclusion}
+We developed \casr{}, a compact and transparent four-dimensional method for reasoning about unreliable diffusion-language-model responses and deciding when extra inference compute is useful. Late-weighted entropy quantifies unresolved uncertainty near the end of denoising, while a smoothed second moment preserves historical instability. Together they support a compact risk predictor and an expected-benefit controller. The completed five-dataset LLaDA evaluation shows retrospective selective quality improvements on TriviaQA and HotpotQA, while CSQA, ARC-Easy and SciQ provide measured no-improvement cases. We report matched feature ablations, both 64- and 128-step detection, and explicitly bounded policy-equivalent compute estimates. CSQA's lack of improvement is explained by its stable performance across step budgets and the very small number of rescuable paired candidates. Dream results independently support the generality of the uncertainty signal. The main open problem is to verify that benefit prediction and quality gains persist under a strictly aligned, prospective conditional generation protocol.
+
+\section*{Artifacts and Reproducibility}
+The accompanying project package contains the four-feature extractor, paired evaluation scripts, generated LaTeX tables, plots and source-tagged data summaries. This self-contained source follows an ICML-like two-column layout; it is a course report rather than an ICML submission. Group members should provide their final author names and GitHub repository URL before course submission. No claim of independently verified deployment gain is made.
+
+\begin{thebibliography}{11}\small
+\bibitem{llada} S. Nie et al. \emph{Large Language Diffusion Models}. NeurIPS, 2025.
+\bibitem{dream} J. Ye et al. \emph{Dream 7B: Diffusion Large Language Models}. arXiv:2508.15487, 2025.
+\bibitem{tracedet} S. Chang, J. Yu, W. Wang, Y. Chen, J. Yu, P. Torr, and J. Gu. \emph{TraceDet: Hallucination Detection from the Decoding Trace of Diffusion Large Language Models}. ICLR, 2026.
+\bibitem{tre} P. Weng et al. \emph{TRE: Training-Free Hallucination Detection for Diffusion Language Models}. arXiv:2607.22661, 2026.
+\bibitem{adam} D. Kingma and J. Ba. \emph{Adam: A Method for Stochastic Optimization}. ICLR, 2015.
+\bibitem{adamw} I. Loshchilov and F. Hutter. \emph{Decoupled Weight Decay Regularization}. ICLR, 2019.
+\bibitem{triviaqa} M. Joshi et al. \emph{TriviaQA: A Large Scale Distantly Supervised Challenge Dataset for Reading Comprehension}. ACL, 2017.
+\bibitem{hotpotqa} Z. Yang et al. \emph{HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering}. EMNLP, 2018.
+\bibitem{csqa} A. Talmor et al. \emph{CommonsenseQA: A Question Answering Challenge Targeting Commonsense Knowledge}. NAACL, 2019.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,21 @@
+dataset,ablation,n,n_features,accuracy_baseline_64_pct,accuracy_casr_pct,delta_pp,selected,rescue,harm,nfe_equivalent,detector_64_pooled_oof_auc,safety_enabled_outer_folds,label_definition
+csqa,CASR (late weighting + moment),400,4,81.5,81.5,0.0,20,0,0,70.4,78.656,1,1=hallucination
+csqa,No late weighting,400,4,81.5,81.5,0.0,0,0,0,64.0,79.158,0,1=hallucination
+csqa,No historical moment,400,3,81.5,81.5,0.0,20,0,0,70.4,78.826,1,1=hallucination
+csqa,Instantaneous variance (beta=0),400,4,81.5,81.5,0.0,20,0,0,70.4,78.59,1,1=hallucination
+triviaqa,CASR (late weighting + moment),400,4,32.5,35.25,2.75,100,12,1,96.0,86.544,5,1=hallucination
+triviaqa,No late weighting,400,4,32.5,34.5,2.0,100,10,2,96.0,85.322,5,1=hallucination
+triviaqa,No historical moment,400,3,32.5,34.75,2.25,100,11,2,96.0,86.769,5,1=hallucination
+triviaqa,Instantaneous variance (beta=0),400,4,32.5,35.0,2.5,100,12,2,96.0,86.718,5,1=hallucination
+hotpotqa,CASR (late weighting + moment),400,4,25.25,27.0,1.75,100,7,0,96.0,88.039,5,1=hallucination
+hotpotqa,No late weighting,400,4,25.25,27.25,2.0,100,8,0,96.0,87.092,5,1=hallucination
+hotpotqa,No historical moment,400,3,25.25,25.75,0.5,60,2,0,83.2,88.407,3,1=hallucination
+hotpotqa,Instantaneous variance (beta=0),400,4,25.25,27.0,1.75,100,7,0,96.0,88.116,5,1=hallucination
+arc_easy,CASR (late weighting + moment),200,4,93.5,93.5,0.0,0,0,0,64.0,79.473,0,1=incorrect (MCQ option accuracy)
+arc_easy,No late weighting,200,4,93.5,93.5,0.0,0,0,0,64.0,80.708,0,1=incorrect (MCQ option accuracy)
+arc_easy,No historical moment,200,3,93.5,93.5,0.0,0,0,0,64.0,80.461,0,1=incorrect (MCQ option accuracy)
+arc_easy,Instantaneous variance (beta=0),200,4,93.5,93.5,0.0,0,0,0,64.0,79.35,0,1=incorrect (MCQ option accuracy)
+sciq,CASR (late weighting + moment),200,4,93.0,93.0,0.0,0,0,0,64.0,81.951,0,1=incorrect (MCQ option accuracy)
+sciq,No late weighting,200,4,93.0,93.0,0.0,0,0,0,64.0,81.413,0,1=incorrect (MCQ option accuracy)
+sciq,No historical moment,200,3,93.0,93.0,0.0,0,0,0,64.0,82.028,0,1=incorrect (MCQ option accuracy)
+sciq,Instantaneous variance (beta=0),200,4,93.0,93.0,0.0,0,0,0,64.0,81.951,0,1=incorrect (MCQ option accuracy)

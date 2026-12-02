@@ -1,0 +1,14 @@
+
+\begin{table}[t]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Exploratory 128-step-start policies, 25\% max budget. $128\to64$ is a fallback to a separately sampled 64-step answer, whereas $128\to\mathrm{new}128$ is a fresh independent retry, not continued denoising. NFE includes both the starting generation and selected candidates.}
+\label{tab:mit128}
+\resizebox{\columnwidth}{!}{\begin{tabular}{llrrrrr}\toprule
+Dataset & Candidate & Base & Final & Gain & Selected & NFE\\\midrule
+TriviaQA & 128$\to64$ & 36.25 & 36.25 & +0.00 & 0 & 128.0 \\
+HotpotQA & 128$\to64$ & 25.75 & 25.75 & +0.00 & 20 & 131.2 \\
+CSQA & 128$\to64$ & 81.00 & 81.25 & +0.25 & 80 & 140.8 \\
+ARC-Easy & 128$\to64$ & 93.00 & 93.00 & +0.00 & 30 & 137.6 \\
+ARC-Easy & 128$\to\mathrm{new}128$ & 93.00 & 93.00 & +0.00 & 0 & 128.0 \\
+SciQ & 128$\to64$ & 93.00 & 93.00 & +0.00 & 0 & 128.0 \\
+SciQ & 128$\to\mathrm{new}128$ & 93.00 & 93.00 & +0.00 & 0 & 128.0 \\
+\bottomrule\end{tabular}}\end{table}

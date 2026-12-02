@@ -1,0 +1,13 @@
+
+\begin{table*}[t]\centering\small\setlength{\tabcolsep}{5pt}
+\caption{\textbf{Final four-feature CASR hallucination/error detection} on LLaDA-8B-Instruct at 64 and 128 independent denoising steps. AUROC, AUPRC and FPR95 in \%. Original three QA datasets use historical hallucination labels ($N=400$); ARC-Easy and SciQ use option-error labels ($N=200$). Scores use pooled grouped out-of-fold predictions, not external published test sets.}
+\label{tab:llada-all-64-128}
+\resizebox{\textwidth}{!}{\begin{tabular}{lrrrrrrr}\toprule
+ & & \multicolumn{3}{c}{64 steps} & \multicolumn{3}{c}{128 steps}\\\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Dataset & $N$ & AUROC & AUPRC & FPR95 & AUROC & AUPRC & FPR95 \\\midrule
+TriviaQA & 400 & 86.54 & 93.00 & 59.23 & 81.56 & 87.28 & 63.45 \\
+HotpotQA & 400 & 88.04 & 95.97 & 69.31 & 85.50 & 94.34 & 66.99 \\
+CSQA & 400 & 78.66 & 43.31 & 74.23 & 80.16 & 45.34 & 60.49 \\
+ARC-Easy & 200 & 79.47 & 18.93 & 58.29 & 93.62 & 37.14 & 11.83 \\
+SciQ & 200 & 81.95 & 48.02 & 94.62 & 85.91 & 41.80 & 76.34 \\
+\bottomrule\end{tabular}}\end{table*}

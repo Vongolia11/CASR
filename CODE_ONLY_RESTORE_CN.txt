@@ -1,0 +1,6 @@
+纯代码仓库安装:
+1. 解压后进入 CASR_GitHub_Final_With_Exp2 文件夹
+2. 若需要历史标签+轨迹，下载 Release 附件 CASR_GitHub_Exp2_Historical_OneClick_12groups.zip，并将其中 data/ 目录复制到当前仓库根目录
+3. pip install numpy scipy scikit-learn; bash run_historical.sh
+4. 如果只想在 GPU 上重新生成、标签和评估: bash run.sh smoke (检查), bash run.sh full (正式)
+禁止将原始未脱敏 ZIP 上传公开仓库。

@@ -1,0 +1,21 @@
+{
+  "dataset": "hotpotqa",
+  "model_id": "GSAI-ML/LLaDA-8B-Instruct",
+  "backend_file": "$PROJECT_ROOT/CASR_Final_Required_Experiments/casr/llada_trace_backend.py",
+  "gen_length": 128,
+  "block_length": 32,
+  "steps": [
+    64,
+    128
+  ],
+  "n": 24,
+  "warmup": 2,
+  "gpu": "NVIDIA H100 NVL",
+  "model_load_seconds": 52.59760933206417,
+  "source_manifest": "$PROJECT_ROOT/outputs/exp2_hotpotqa_steps64_400/manifest.jsonl",
+  "source_oof_decisions": "$PROJECT_ROOT/outputs/casr_final_missing_n200/mitigation_64/hotpotqa_oof_details.jsonl",
+  "trigger_fraction_in_sample": 0.25,
+  "batch_size": 1,
+  "includes_step_entropy_collection": true,
+  "limit": "OOF route replay is a real measured execution of conditional calls, but not full online CASR policy inference. Classifier training/inference and historical exp2 protocol parity are not established; no deployment speedup claim."
+}

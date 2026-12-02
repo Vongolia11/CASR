@@ -1,0 +1,4 @@
+dataset,method,n,mean_seconds,median_seconds,p95_seconds,total_seconds,serial_questions_per_second,mean_nfe,nfe_per_second,peak_cuda_allocated_gib,peak_cuda_reserved_gib,gpu_name,model_load_seconds,batch_size,routing_source,latency_type,trigger_rate_observed
+hotpotqa,Direct-64,24,1.15507,1.15511,1.1571,27.72156,0.86575,64.0,55.40813,15.08803,15.23633,NVIDIA H100 NVL,52.59761,1,no routing,"measured reference sampler with trace computation, no queueing",0
+hotpotqa,Direct-128,24,2.3089,2.30873,2.31719,55.41351,0.43311,128.0,55.43774,15.08803,15.23633,NVIDIA H100 NVL,52.59761,1,no routing,"measured reference sampler with trace computation, no queueing",0
+hotpotqa,CASR-OOF-route-replay,24,1.73424,1.15701,3.47016,41.62167,0.57662,96.0,55.35578,15.08803,15.23633,NVIDIA H100 NVL,52.59761,1,frozen grouped OOF decisions replayed; model-based decision lookup not timed,"measured reference sampler with trace computation, no queueing",0.25

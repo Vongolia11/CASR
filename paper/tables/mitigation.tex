@@ -1,0 +1,12 @@
+
+\begin{table*}[t]\centering\small\setlength{\tabcolsep}{5pt}
+\caption{\textbf{Final four-feature CASR selective regeneration}, 64-step starting response and independent 128-step candidate, at up to 25\% intervention budget. Quality is non-hallucination rate (first three datasets) or MCQ option accuracy (ARC-Easy/SciQ), in \%. NFE is \emph{policy-equivalent} (64 + 128 times triggered fraction); the retrospective data collection executed both candidates and costs 192 NFE per sample.}
+\label{tab:mit}
+\resizebox{\textwidth}{!}{\begin{tabular}{lrrrrrrrr}\toprule
+Dataset & $N$ & Base64 & Full128 & CASR@25 & Gain (pp) & Triggered & Rescue/Harm & NFE \\\midrule
+TriviaQA & 400 & 32.50 & 36.25 & 35.25 & +2.75 & 100 & 12/1 & 96.0 \\
+HotpotQA & 400 & 25.25 & 25.75 & 27.00 & +1.75 & 100 & 7/0 & 96.0 \\
+CSQA & 400 & 81.50 & 81.00 & 81.50 & +0.00 & 20 & 0/0 & 70.4 \\
+ARC-Easy & 200 & 93.50 & 93.00 & 93.50 & +0.00 & 0 & 0/0 & 64.0 \\
+SciQ & 200 & 93.00 & 93.00 & 93.00 & +0.00 & 0 & 0/0 & 64.0 \\
+\bottomrule\end{tabular}}\end{table*}

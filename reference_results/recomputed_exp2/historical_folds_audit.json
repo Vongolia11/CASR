@@ -1,0 +1,166 @@
+{
+  "triviaqa": [
+    {
+      "fold": 0,
+      "n_train": 320,
+      "n_test": 80,
+      "safety_enabled": true,
+      "safety_training_only": {
+        "inner_fold_net_gain_per_item": [
+          0.028037383177570093,
+          0.009345794392523364,
+          0.02830188679245283
+        ],
+        "inner_mean_net_gain_per_item": 0.021895021454182095
+      },
+      "available_rescues_in_test": 4,
+      "available_harms_in_test": 0
+    },
+    {
+      "fold": 1,
+      "n_train": 320,
+      "n_test": 80,
+      "safety_enabled": true,
+      "safety_training_only": {
+        "inner_fold_net_gain_per_item": [
+          0.04672897196261682,
+          0.018867924528301886,
+          0.028037383177570093
+        ],
+        "inner_mean_net_gain_per_item": 0.031211426556162936
+      },
+      "available_rescues_in_test": 5,
+      "available_harms_in_test": 4
+    },
+    {
+      "fold": 2,
+      "n_train": 320,
+      "n_test": 80,
+      "safety_enabled": true,
+      "safety_training_only": {
+        "inner_fold_net_gain_per_item": [
+          0.028037383177570093,
+          0.037383177570093455,
+          0.02830188679245283
+        ],
+        "inner_mean_net_gain_per_item": 0.03124081584670546
+      },
+      "available_rescues_in_test": 6,
+      "available_harms_in_test": 2
+    },
+    {
+      "fold": 3,
+      "n_train": 320,
+      "n_test": 80,
+      "safety_enabled": true,
+      "safety_training_only": {
+        "inner_fold_net_gain_per_item": [
+          0.018691588785046728,
+          0.018691588785046728,
+          0.009433962264150943
+        ],
+        "inner_mean_net_gain_per_item": 0.015605713278081466
+      },
+      "available_rescues_in_test": 9,
+      "available_harms_in_test": 4
+    },
+    {
+      "fold": 4,
+      "n_train": 320,
+      "n_test": 80,
+      "safety_enabled": true,
+      "safety_training_only": {
+        "inner_fold_net_gain_per_item": [
+          0.028037383177570093,
+          0.03773584905660377,
+          0.028037383177570093
+        ],
+        "inner_mean_net_gain_per_item": 0.031270205137247986
+      },
+      "available_rescues_in_test": 4,
+      "available_harms_in_test": 3
+    }
+  ],
+  "hotpotqa": [
+    {
+      "fold": 0,
+      "n_train": 320,
+      "n_test": 80,
+      "safety_enabled": true,
+      "safety_training_only": {
+        "inner_fold_net_gain_per_item": [
+          0.018691588785046728,
+          0.028037383177570093,
+          0.018867924528301886
+        ],
+        "inner_mean_net_gain_per_item": 0.02186563216363957
+      },
+      "available_rescues_in_test": 3,
+      "available_harms_in_test": 3
+    },
+    {
+      "fold": 1,
+      "n_train": 320,
+      "n_test": 80,
+      "safety_enabled": true,
+      "safety_training_only": {
+        "inner_fold_net_gain_per_item": [
+          0.018691588785046728,
+          0.009345794392523364,
+          0.018867924528301886
+        ],
+        "inner_mean_net_gain_per_item": 0.015635102568623993
+      },
+      "available_rescues_in_test": 3,
+      "available_harms_in_test": 1
+    },
+    {
+      "fold": 2,
+      "n_train": 320,
+      "n_test": 80,
+      "safety_enabled": true,
+      "safety_training_only": {
+        "inner_fold_net_gain_per_item": [
+          0.009345794392523364,
+          0.018691588785046728,
+          0.02830188679245283
+        ],
+        "inner_mean_net_gain_per_item": 0.018779756656674307
+      },
+      "available_rescues_in_test": 3,
+      "available_harms_in_test": 2
+    },
+    {
+      "fold": 3,
+      "n_train": 320,
+      "n_test": 80,
+      "safety_enabled": true,
+      "safety_training_only": {
+        "inner_fold_net_gain_per_item": [
+          0.009345794392523364,
+          0.009345794392523364,
+          0.04716981132075472
+        ],
+        "inner_mean_net_gain_per_item": 0.02195380003526715
+      },
+      "available_rescues_in_test": 1,
+      "available_harms_in_test": 1
+    },
+    {
+      "fold": 4,
+      "n_train": 320,
+      "n_test": 80,
+      "safety_enabled": true,
+      "safety_training_only": {
+        "inner_fold_net_gain_per_item": [
+          0.0,
+          0.018691588785046728,
+          0.02830188679245283
+        ],
+        "inner_mean_net_gain_per_item": 0.01566449185916652
+      },
+      "available_rescues_in_test": 2,
+      "available_harms_in_test": 3
+    }
+  ]
+}

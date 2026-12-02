@@ -1,0 +1,11 @@
+
+\begin{table*}[t]\centering\small\setlength{\tabcolsep}{7pt}
+\caption{\textbf{Four-feature CASR component ablations} on exactly the same sampled cohorts and budget constraints. Values are gain in quality over the 64-step baseline (percentage points), not AUROC. The historical-moment removal uses three features.}
+\label{tab:ablate}
+\begin{tabular}{lrrrrr}\toprule
+Variant & TriviaQA & HotpotQA & CSQA & ARC-Easy & SciQ\\\midrule
+CASR (full) & +2.75 & +1.75 & +0.00 & +0.00 & +0.00 \\
+Uniform time weight $\gamma=0$ & +2.00 & +2.00 & +0.00 & +0.00 & +0.00 \\
+No moment feature $V$ & +2.25 & +0.50 & +0.00 & +0.00 & +0.00 \\
+Instantaneous $\beta=0$ & +2.50 & +1.75 & +0.00 & +0.00 & +0.00 \\
+\bottomrule\end{tabular}\end{table*}

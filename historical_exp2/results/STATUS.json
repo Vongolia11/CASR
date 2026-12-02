@@ -1,0 +1,34 @@
+{
+  "data_source": "original user-supplied 12 exp2 archives",
+  "groups_available": {
+    "triviaqa": [
+      16,
+      32,
+      64,
+      128
+    ],
+    "hotpotqa": [
+      16,
+      32,
+      64,
+      128
+    ],
+    "commonsenseqa": [
+      16,
+      32,
+      64,
+      128
+    ]
+  },
+  "missing_expected_groups": [],
+  "historical_labels_source": "each manifest.jsonl -> hallucination.label",
+  "historical_labels_reused_for_same_historical_responses_only": true,
+  "generated_new_responses": false,
+  "rejudged_labels": false,
+  "no_GPU_required": true,
+  "final_method": "CASR 4D only",
+  "pairing": "same index, question ID and prompt across 64 and 128",
+  "cv": "question-group OOF prevents TriviaQA repeated-question leakage",
+  "DO_NOT_CLAIM": "Historical labels are only valid for exactly their originally generated responses; reference_results are separately reported",
+  "performance_note": "Original exp2 logs do not supply comparable per-request system latency. See separate GPU benchmark results."
+}

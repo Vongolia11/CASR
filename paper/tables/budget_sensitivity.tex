@@ -1,0 +1,13 @@
+\begin{table*}[t]\centering\small
+\caption{\textbf{Budget sensitivity of the final four-feature CASR.} Each cell gives final quality change relative to the independent 64-step baseline (percentage points), followed by realized policy-equivalent NFE. No-op folds can spend less than the nominal budget. All results are retrospective paired-candidate evaluations.}
+\label{tab:budgets}\setlength{\tabcolsep}{6pt}
+\begin{tabular}{lrrrrrr}\toprule
+& \multicolumn{2}{c}{10\% max} & \multicolumn{2}{c}{25\% max} & \multicolumn{2}{c}{50\% max} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Dataset & $\Delta Q$ (pp) & NFE & $\Delta Q$ (pp) & NFE & $\Delta Q$ (pp) & NFE\\\midrule
+TriviaQA & +1.00 & 76.8 & +2.75 & 96.0 & +3.50 & 128.0 \\
+HotpotQA & +1.25 & 76.8 & +1.75 & 96.0 & +2.00 & 128.0 \\
+CSQA & +0.00 & 66.6 & +0.00 & 70.4 & +0.00 & 76.8 \\
+ARC-Easy & +0.00 & 64.0 & +0.00 & 64.0 & +0.00 & 64.0 \\
+SciQ & +0.00 & 64.0 & +0.00 & 64.0 & +0.00 & 64.0 \\
+\bottomrule\end{tabular}\end{table*}

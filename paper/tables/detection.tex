@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering\small
+\caption{LLaDA 64-step detection AUROC (\%). Published methods are copied from TraceDet Table~1 and are \textbf{not} evaluated on our sample IDs; rows marked $\dagger$ use the same 400-example \texttt{exp2} cohorts as our method. Do not interpret cross-source differences as a strict matched improvement.}
+\label{tab:det}\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrr}\toprule
+Method & TriviaQA & HotpotQA & CSQA \\\midrule
+\multicolumn{4}{l}{\emph{Published TraceDet benchmark (unmatched)}}\\
+Perplexity & 47.6 & 51.2 & 65.0 \\
+LN-Entropy & 53.5 & 54.7 & 64.4 \\
+Semantic Entropy & 67.3 & 53.8 & 43.9 \\
+Lexical Similarity & 59.0 & 57.1 & 60.7 \\
+EigenScore & 66.9 & 59.2 & 60.6 \\
+CCS & 54.2 & 55.8 & 58.5 \\
+TSV & 61.1 & 59.4 & 55.2 \\
+TraceDet & 74.1 & 63.7 & 77.1 \\
+\midrule
+\multicolumn{4}{l}{\emph{Our 400-question exp2 cohort (same-source)}}\\
+TRE$\dagger$ & 86.46 & 88.11 & 75.02 \\
+Late entropy$\dagger$ & 86.22 & 86.25 & 76.44 \\
+\textbf{CASR (4D)}$\dagger$ & \textbf{86.54} & \textbf{88.04} & \textbf{78.66} \\
+\bottomrule\end{tabular}\end{table}

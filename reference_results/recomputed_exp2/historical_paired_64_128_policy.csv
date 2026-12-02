@@ -1,0 +1,17 @@
+dataset,method,budget,n,selected,nonerror_rate_pct,delta_pp,rescue,harm,mean_policy_nfe,actual_paired_cache_nfe_per_question,note
+triviaqa,64-step base,0,400,0,32.49999999999999,0.0,0,0,64.0,192,"Policy-equivalent NFE, not actual paired experiment GPU cost"
+triviaqa,Direct-128,1.0,400,0,36.25000000000001,3.75,28,13,128.0,192,Direct independent 128-step generation; NO preceding 64-step generation
+triviaqa,Regenerate-all-128,1.0,400,400,36.25000000000001,3.75,28,13,192.0,192,"Policy-equivalent NFE, not actual paired experiment GPU cost"
+triviaqa,Late-entropy-risk trigger,0.25,400,100,34.75,2.25,10,1,96.0,192,"Policy-equivalent NFE, not actual paired experiment GPU cost"
+triviaqa,Random trigger (one prespecified seed),0.25,400,100,34.5,2.0,11,3,96.0,192,"Policy-equivalent NFE, not actual paired experiment GPU cost"
+triviaqa,CASR,0.1,400,40,33.5,1.0,5,1,76.8,192,"Policy-equivalent NFE, not actual paired experiment GPU cost"
+triviaqa,CASR,0.25,400,100,35.25,2.75,12,1,96.0,192,"Policy-equivalent NFE, not actual paired experiment GPU cost"
+triviaqa,CASR,0.5,400,200,36.0,3.5,18,4,128.0,192,"Policy-equivalent NFE, not actual paired experiment GPU cost"
+hotpotqa,64-step base,0,400,0,25.249999999999993,0.0,0,0,64.0,192,"Policy-equivalent NFE, not actual paired experiment GPU cost"
+hotpotqa,Direct-128,1.0,400,0,25.749999999999996,0.5,12,10,128.0,192,Direct independent 128-step generation; NO preceding 64-step generation
+hotpotqa,Regenerate-all-128,1.0,400,400,25.749999999999996,0.5,12,10,192.0,192,"Policy-equivalent NFE, not actual paired experiment GPU cost"
+hotpotqa,Late-entropy-risk trigger,0.25,400,100,25.749999999999996,0.5,2,0,96.0,192,"Policy-equivalent NFE, not actual paired experiment GPU cost"
+hotpotqa,Random trigger (one prespecified seed),0.25,400,100,25.5,0.25,2,1,96.0,192,"Policy-equivalent NFE, not actual paired experiment GPU cost"
+hotpotqa,CASR,0.1,400,40,26.5,1.25,5,0,76.8,192,"Policy-equivalent NFE, not actual paired experiment GPU cost"
+hotpotqa,CASR,0.25,400,100,27.0,1.75,7,0,96.0,192,"Policy-equivalent NFE, not actual paired experiment GPU cost"
+hotpotqa,CASR,0.5,400,200,27.249999999999996,2.0,8,0,128.0,192,"Policy-equivalent NFE, not actual paired experiment GPU cost"

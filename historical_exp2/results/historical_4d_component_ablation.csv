@@ -1,0 +1,13 @@
+dataset,ablation,n,n_features,baseline_nonhall_pct,casr_nonhall_pct,delta_pp,selected,rescue,harm,mean_policy_nfe
+triviaqa,CASR full 4D,400,4,32.49999999999999,35.25,2.75,100,12,1,96.0
+triviaqa,No late weighting,400,4,32.49999999999999,34.5,2.0,100,10,2,96.0
+triviaqa,No historical moment,400,3,32.49999999999999,34.75,2.25,100,11,2,96.0
+triviaqa,Instantaneous beta=0,400,4,32.49999999999999,35.0,2.5,100,12,2,96.0
+hotpotqa,CASR full 4D,400,4,25.249999999999993,27.0,1.75,100,7,0,96.0
+hotpotqa,No late weighting,400,4,25.249999999999993,27.249999999999996,2.0,100,8,0,96.0
+hotpotqa,No historical moment,400,3,25.249999999999993,25.749999999999996,0.5,60,2,0,83.2
+hotpotqa,Instantaneous beta=0,400,4,25.249999999999993,27.0,1.75,100,7,0,96.0
+commonsenseqa,CASR full 4D,400,4,81.5,81.5,0.0,20,0,0,70.4
+commonsenseqa,No late weighting,400,4,81.5,81.5,0.0,0,0,0,64.0
+commonsenseqa,No historical moment,400,3,81.5,81.5,0.0,20,0,0,70.4
+commonsenseqa,Instantaneous beta=0,400,4,81.5,81.5,0.0,20,0,0,70.4
